@@ -1,11 +1,37 @@
 import flet as ft
 import os
 import sys
+import ctypes.util
 
 from app import PlayerApp
 
-base = getattr(sys, "_MEIPASS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
-os.environ["PATH"] = base + os.pathsep + os.environ["PATH"]
+from config import BASE_DIR
+
+_dll_dir = BASE_DIR / "lib"
+os.environ["PATH"] = str(_dll_dir) + os.pathsep + os.environ.get("PATH", "")
+if hasattr(os, "add_dll_directory") and _dll_dir.is_dir():
+	os.add_dll_directory(str(_dll_dir))
+
+
+def _use_bundled_libmpv():
+	names = {
+		"win32": ("libmpv-2.dll", "mpv-2.dll", "mpv-1.dll"),
+		"linux": ("libmpv.so.2", "libmpv.so.1", "libmpv.so"),
+		"darwin": ("libmpv.2.dylib", "libmpv.dylib"),
+	}.get(sys.platform, ())
+
+	for name in names:
+		library = _dll_dir / name
+		if library.is_file():
+			original = ctypes.util.find_library
+			ctypes.util.find_library = (
+				lambda wanted: str(library) if wanted == "mpv" else original(wanted)
+			)
+			return
+
+_use_bundled_libmpv()
+
+from engine import AudioEngine
 
 def main(page: ft.Page):
 	PlayerApp(page)

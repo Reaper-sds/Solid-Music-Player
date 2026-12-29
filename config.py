@@ -1,11 +1,17 @@
 import copy
 import json
 import os
+import sys
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
+if sys.platform == "win32":
+    base_dir = Path(os.getenv("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+elif sys.platform == "darwin":
+    base_dir = Path.home() / "Library" / "Application Support"
+else:
+    base_dir = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
 
-CONFIG_FILE = Path(os.getenv("LOCALAPPDATA", Path.home())) / "Solid" / "conf.json"
+CONFIG_FILE = base_dir / "Solid" / "conf.json"
 
 DEFAULTS = {
 	"folders": [],

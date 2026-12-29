@@ -1,6 +1,7 @@
 name: Build
 
 on:
+  workflow_dispatch:
   release:
     types: [published]
 
@@ -15,39 +16,72 @@ jobs:
         include:
           - os: windows-latest
             name: windows-x64
+            mpv_arch: x86_64
+          - os: windows-11-arm
+            name: windows-arm64
+            mpv_arch: aarch64
           - os: ubuntu-latest
             name: linux-x86_64
+          - os: ubuntu-24.04-arm
+            name: linux-arm64
           - os: macos-latest
             name: macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
 
       - name: Установить зависимости
-        run: pip install -r requirements.txt pyinstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
 
-      - name: Скачать libmpv
+      - name: Подготовить libmpv (Windows)
         if: runner.os == 'Windows'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download --repo shinchiro/mpv-winbuild-cmake --pattern "mpv-dev-x86_64-20*.7z" --output mpv.7z
-          7z e mpv.7z libmpv-2.dll
+          mkdir -p lib
+          gh release download --repo shinchiro/mpv-winbuild-cmake --pattern "mpv-dev-${{ matrix.mpv_arch }}-20*.7z" --output mpv.7z
+          7z e mpv.7z libmpv-2.dll -olib
 
-      - name: Сборка Windows
+      - name: Подготовить libmpv (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmpv-dev libgtk-3-0 zenity
+          mkdir -p lib
+          ARCH=$(uname -m)
+          cp -L /usr/lib/${ARCH}-linux-gnu/libmpv.so.2 lib/ || cp -L /usr/lib/${ARCH}-linux-gnu/libmpv.so lib/
+
+      - name: Подготовить libmpv (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install mpv
+          mkdir -p lib
+          cp -L $(brew --prefix mpv)/lib/libmpv.dylib lib/
+
+      - name: Сборка Windows (Flet)
         if: runner.os == 'Windows'
-        run: pyinstaller --onefile --noconsole --add-binary "libmpv-2.dll:." --name app-${{ matrix.name }} main.py
+        run: flet pack main.py --name app-${{ matrix.name }} --add-binary "lib/libmpv-2.dll;lib"
 
-      - name: Сборка Linux и macOS
+      - name: Сборка Linux и macOS (Flet)
         if: runner.os != 'Windows'
-        run: pyinstaller --onefile --name app-${{ matrix.name }} main.py
+        run: flet pack main.py --name app-${{ matrix.name }} --add-binary "lib/*:lib"
+
+      - name: Сохранить артефакты (для ручного теста)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.name }}
+          path: dist/*
 
       - name: Прикрепить к релизу
+        if: github.event_name == 'release'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
