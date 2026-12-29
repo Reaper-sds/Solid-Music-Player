@@ -5,13 +5,13 @@ import sys
 from pathlib import Path
 
 if sys.platform == "win32":
-    base_dir = Path(os.getenv("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+    BASE_DIR = Path(os.getenv("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
 elif sys.platform == "darwin":
-    base_dir = Path.home() / "Library" / "Application Support"
+    BASE_DIR = Path.home() / "Library" / "Application Support"
 else:
-    base_dir = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
+    BASE_DIR = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
 
-CONFIG_FILE = base_dir / "Solid" / "conf.json"
+CONFIG_FILE = BASE_DIR / "Solid" / "conf.json"
 
 DEFAULTS = {
 	"folders": [],
