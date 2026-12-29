@@ -1,0 +1,6 @@
+flet>=1.0
+python-mpv
+tinytag>=2.0
+numpy
+miniaudio
+pypresence
