@@ -36,7 +36,7 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           git init --object-format=sha256
-          git remote add origin "https://x-access-token:${TOKEN}@https://github.com{REPO}.git"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
           git fetch --depth=1 origin "${SHA}"
           git checkout FETCH_HEAD
 
