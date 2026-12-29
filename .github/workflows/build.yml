@@ -79,9 +79,16 @@ jobs:
         if: runner.os == 'Windows'
         run: flet pack main.py --name solid-${{ matrix.name }} --add-binary "lib/libmpv-2.dll;lib"
 
-      - name: Сборка Linux и macOS (Flet)
+      - name: Сборка Linux (Flet)
         if: runner.os != 'Windows'
         run: flet pack main.py --name solid-${{ matrix.name }} --add-binary "lib/*:lib"
+
+      - name: Упаковать .app для macOS
+        if: runner.os == 'macOS'
+        run: |
+          cd dist
+          zip -r solid-macos-arm64.zip *.app
+          rm -rf *.app
 
       - name: Сохранить артефакты (для ручного теста)
         if: github.event_name == 'workflow_dispatch'
