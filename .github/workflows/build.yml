@@ -1,0 +1,55 @@
+name: Build
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+          - os: ubuntu-latest
+            name: linux-x86_64
+          - os: macos-latest
+            name: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Установить зависимости
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: Скачать libmpv
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo shinchiro/mpv-winbuild-cmake --pattern "mpv-dev-x86_64-20*.7z" --output mpv.7z
+          7z e mpv.7z libmpv-2.dll
+
+      - name: Сборка Windows
+        if: runner.os == 'Windows'
+        run: pyinstaller --onefile --noconsole --add-binary "libmpv-2.dll:." --name app-${{ matrix.name }} main.py
+
+      - name: Сборка Linux и macOS
+        if: runner.os != 'Windows'
+        run: pyinstaller --onefile --name app-${{ matrix.name }} main.py
+
+      - name: Прикрепить к релизу
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/* --clobber
