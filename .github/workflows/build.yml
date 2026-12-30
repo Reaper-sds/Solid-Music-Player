@@ -77,11 +77,11 @@ jobs:
 
       - name: Сборка Windows (Flet)
         if: runner.os == 'Windows'
-        run: flet pack main.py --name solid-${{ matrix.name }} --add-binary "lib/libmpv-2.dll;lib"
+        run: flet pack main.py --name solid-${{ matrix.name }} --add-binary "lib/libmpv-2.dll;lib --hidden-import miniaudio"
 
       - name: Сборка Linux (Flet)
         if: runner.os != 'Windows'
-        run: flet pack main.py --name solid-${{ matrix.name }} --add-binary "lib/*:lib"
+        run: flet pack main.py --name solid-${{ matrix.name }} --add-binary "lib/*:lib --hidden-import miniaudio"
 
       - name: Упаковать .app для macOS
         if: runner.os == 'macOS'
