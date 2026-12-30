@@ -57,7 +57,9 @@ jobs:
         run: |
           mkdir -p lib
           gh release download --repo shinchiro/mpv-winbuild-cmake --pattern "mpv-dev-${{ matrix.mpv_arch }}-20*.7z" --output mpv.7z
-          7z e mpv.7z libmpv-2.dll -olib
+          7z e mpv.7z "libmpv-2.dll" -r -olib -y
+          ls -la lib/
+          test -f lib/libmpv-2.dll
 
       - name: Подготовить libmpv (Linux)
         if: runner.os == 'Linux'
@@ -77,7 +79,7 @@ jobs:
 
       - name: Сборка Windows (Flet)
         if: runner.os == 'Windows'
-        run: flet pack main.py --name solid-${{ matrix.name }} --add-binary "lib/libmpv-2.dll;lib --hidden-import miniaudio"
+        run: flet pack main.py --name app-${{ matrix.name }} --add-binary "lib/libmpv-2.dll;." --add-binary "lib/libmpv-2.dll;lib" --hidden-import miniaudio
 
       - name: Сборка Linux (Flet)
         if: runner.os != 'Windows'
